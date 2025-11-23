@@ -1,7 +1,17 @@
 #!/bin/bash
 
-# Resolve the directory this script lives in so we can reference the virtualenv
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# Resolve the directory this script lives in so we can reference the virtualenv.
+# Follow symlinks so the script still finds the real repo directory when invoked
+# via a symlink (for example, a link in /usr/local/bin).
+SOURCE="${BASH_SOURCE[0]}"
+while [ -L "$SOURCE" ]; do
+	# Resolve symbolic link
+	DIR="$(cd -P "$(dirname "$SOURCE")" >/dev/null 2>&1 && pwd)"
+	SOURCE="$(readlink "$SOURCE")"
+	# If SOURCE was a relative symlink, resolve it relative to the symlink dir
+	[[ $SOURCE != /* ]] && SOURCE="$DIR/$SOURCE"
+done
+SCRIPT_DIR="$(cd -P "$(dirname "$SOURCE")" >/dev/null 2>&1 && pwd)"
 
 # Source the virtualenv activation script relative to the script directory
 if [ -f "$SCRIPT_DIR/.venv/bin/activate" ]; then
