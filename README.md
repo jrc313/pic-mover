@@ -1,45 +1,71 @@
 # pic-mover
 
-A small Python utility to organise photos by capture date.
+Small single-script tool to import photos from a connected camera (PTP) and
+organise them by capture date into `yyyy-mm-dd` folders.
 
-## What it does
+This repository now contains a single CLI: [pic_mover.py](pic_mover.py). It
+connects to a camera using the `python-gphoto2` bindings (libgphoto2), lists
+images on the device, reads each file's capture timestamp exposed by the
+camera, and saves files into date-based directories under the destination you
+specify.
 
-- Recursively scans a source directory (including nested folders) for images.
-- Extracts capture date from EXIF metadata (DateTimeOriginal). If EXIF is missing, falls back to the file modification time.
-- Creates date-based subdirectories in the format `yyyy-mm-dd` under the destination directory and copies images there.
-- Provides conflict handling modes: `skip`, `overwrite`, or `rename` (default).
-- Shows a progress bar while processing (requires `tqdm`).
+Key behaviours:
+- Connects to the first available PTP camera and prints available storage.
+- Uses the camera-reported file mtime as the capture date when available.
+- Creates destination folders in `yyyy-mm-dd` format and saves files there.
+- Conflict handling via `--on-exists` (choices: `skip`, `overwrite`, `rename`).
+- Non-destructive `--dry-run` to preview actions without writing files.
 
 ## Requirements
 
-- Python 3.8+ (the project was developed in a venv in this repo)
-- Packages: Pillow, exifread, tqdm
+- Python 3.8+
+- See [requirements.txt](requirements.txt) for Python packages. It includes:
+  - `gphoto2` (python bindings), `tqdm`, and optional imaging libs.
+- System dependency: `libgphoto2` (install with Homebrew, apt, etc.).
 
-## Install (recommended in a virtualenv)
+macOS (Homebrew):
 
-### create & activate a venv (macOS/Linux)
+```bash
+brew install libgphoto2 pkg-config libusb
+```
+
+Debian/Ubuntu:
+
+```bash
+sudo apt-get update
+sudo apt-get install -y libgphoto2-dev libusb-1.0-0-dev pkg-config
+```
+
+Then install Python dependencies inside a venv:
+
+```bash
 python3 -m venv .venv
 source .venv/bin/activate
+pip install -r requirements.txt
+```
 
-### install dependencies
-pip install Pillow exifread tqdm
-
+Note: building the `gphoto2` Python package may require a system build toolchain
+on your platform.
 
 ## Usage
 
-Run the script with the source directory (where your SD card or photos are) and the destination directory (where organised photos will go):
+Basic import into a destination directory (connect your camera first):
 
 ```bash
-# using the venv python (recommended)
-.venv/bin/python pic_mover.py /path/to/source /path/to/destination
-
-# With conflict handling option (choices: skip, overwrite, rename)
-.venv/bin/python pic_mover.py --on-exists skip /path/to/source /path/to/destination
+.venv/bin/python pic_mover.py /path/to/destination
 ```
 
-## Options
-- --on-exists: How to handle files that already exist at the destination. Options:
-  - skip: do not copy the file and leave the existing file in place
-  - overwrite: replace the existing file with the new one
-  - rename: add a numeric suffix to the filename to avoid clobbering (default)
+Preview what would happen without writing files:
+
+```bash
+.venv/bin/python pic_mover.py --dry-run /path/to/destination
+```
+
+Change conflict handling (default is `rename`):
+
+```bash
+.venv/bin/python pic_mover.py --on-exists skip /path/to/destination
+```
+
+
 

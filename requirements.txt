@@ -1,0 +1,6 @@
+# Python dependencies for pic-mover scripts
+
+Pillow
+exifread
+tqdm
+gphoto2
